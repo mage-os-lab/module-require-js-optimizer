@@ -2,8 +2,10 @@
 
 namespace MageOS\RequireJsOptimizer\Service;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Module\Dir\Reader;
 use Magento\Framework\Filesystem\Io\File;
+use Psr\Log\LoggerInterface;
 use MageOS\RequireJsOptimizer\Helper\Config as ConfigHelper;
 
 class RequireJsConfigReplacer
@@ -56,6 +58,11 @@ class RequireJsConfigReplacer
     private array $deps;
 
     /**
+     * @var LoggerInterface
+     */
+    private LoggerInterface $logger;
+
+    /**
      * @param Reader $moduleReader
      * @param File $fileIo
      * @param ConfigHelper $configHelper
@@ -63,6 +70,8 @@ class RequireJsConfigReplacer
      * @param array $map
      * @param array $shim
      * @param array $jsMappings
+     * @param array $deps
+     * @param LoggerInterface|null $logger
      */
     public function __construct(
         Reader $moduleReader,
@@ -72,7 +81,8 @@ class RequireJsConfigReplacer
         array $map = [],
         array $shim = [],
         array $jsMappings = [],
-        array $deps = []
+        array $deps = [],
+        ?LoggerInterface $logger = null
     ) {
         $this->moduleReader = $moduleReader;
         $this->fileIo = $fileIo;
@@ -83,6 +93,7 @@ class RequireJsConfigReplacer
         $this->mapRemovedReferences = [];
         $this->jsMappings = $jsMappings;
         $this->deps = $deps;
+        $this->logger = $logger ?? ObjectManager::getInstance()->get(LoggerInterface::class);
     }
 
     /**
@@ -213,7 +224,10 @@ class RequireJsConfigReplacer
                     }
                 }
             } catch (\Exception $e) {
-                echo "Module not found: $moduleName\n";
+                $this->logger->warning(
+                    sprintf('RequireJS Optimizer: module "%s" in moduleIgnoreList not found', $moduleName),
+                    ['exception' => $e]
+                );
             }
         }
 
